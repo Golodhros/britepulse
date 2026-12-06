@@ -44,6 +44,15 @@ test('compares known bundle sizes without counting shared assets twice and persi
       /outside/,
     );
     assert.match(html, /britepulse-report-data/);
+    const embedded = JSON.parse(
+      html.match(
+        /<script id="britepulse-report-data" type="application\/json">(.*?)<\/script>/s,
+      )[1],
+    );
+    assert.deepEqual(embedded.bundleAssets.baseline, [
+      { id: 'shared.js', kind: 'js', emittedBytes: 100, modules: [] },
+    ]);
+    assert.equal(embedded.bundleAssets.candidate[0].emittedBytes, 150);
     assert(!html.includes('src="./assets/'));
     assert(!html.includes('href="./assets/'));
     await assert.rejects(exportComparisonReport(store, comparison.id, path), { code: 'EEXIST' });

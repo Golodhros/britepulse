@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Bar, ResponsiveContainer, Tooltip } from '@britecharts/react';
+import { Bar, ResponsiveContainer, Tooltip, Treemap } from '@britecharts/react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import {
   reportDocumentSchema,
@@ -48,6 +48,112 @@ function Samples({ row }: { row: ReportRow }) {
 }
 
 type MetricDelta = ReportDocument['comparison']['metrics'][string];
+
+function BundleTreemap({ report }: { report: ReportDocument }) {
+  const [side, setSide] = useState<'baseline' | 'candidate'>('candidate');
+  const assets = report.bundleAssets?.[side];
+  if (!report.bundleAssets || (!report.bundleAssets.baseline && !report.bundleAssets.candidate))
+    return <p role="status">No bundle asset breakdown is available for this comparison.</p>;
+  const chart = (assets ?? [])
+    .filter((asset) => asset.emittedBytes !== null && asset.emittedBytes > 0)
+    .map((asset) => ({ name: asset.id, value: asset.emittedBytes! }));
+  const unknown = (assets ?? []).filter((asset) => asset.emittedBytes === null).length;
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Emitted asset breakdown</CardTitle>
+        <CardDescription>
+          Rectangle area represents emitted bytes for each output file. Module names do not indicate
+          module sizes.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        <label className="flex flex-col gap-2 text-sm font-medium">
+          Run for asset breakdown
+          <select
+            value={side}
+            onChange={(event) => setSide(event.target.value as 'baseline' | 'candidate')}
+          >
+            <option value="baseline">Baseline · {report.baseline.label}</option>
+            <option value="candidate">Candidate · {report.candidate.label}</option>
+          </select>
+        </label>
+        {!assets ? (
+          <p role="status">No bundle assets are available for this run.</p>
+        ) : (
+          <>
+            {unknown > 0 && (
+              <p role="note">
+                {unknown} assets have unknown sizes and are excluded from the treemap.
+              </p>
+            )}
+            {chart.length ? (
+              <ResponsiveContainer
+                render={({ width }) => (
+                  <Tooltip
+                    data={chart}
+                    title="Emitted bytes"
+                    layout="single"
+                    numberFormat=",.0f"
+                    // The Tooltip mounts itself after the chart; forwarding createTooltip
+                    // would create duplicates because its single layout uses a different class.
+                    render={({ data, customMouseMove, customMouseOut, customMouseOver }) => (
+                      <Treemap
+                        data={data}
+                        customMouseMove={customMouseMove}
+                        customMouseOut={customMouseOut}
+                        customMouseOver={customMouseOver}
+                        width={width}
+                        height={360}
+                        a11yTitle={`${side} emitted asset sizes in bytes`}
+                      />
+                    )}
+                  />
+                )}
+              />
+            ) : (
+              <p role="status">No assets with known positive emitted bytes to display.</p>
+            )}
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <caption className="sr-only">{side} emitted assets and modules</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Asset</th>
+                    <th scope="col">Type</th>
+                    <th scope="col">Emitted bytes</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {assets.map((asset) => (
+                    <tr key={asset.id}>
+                      <th scope="row" className="break-all font-normal">
+                        {asset.id}
+                        {asset.modules.length > 0 && (
+                          <details>
+                            <summary>Modules ({asset.modules.length})</summary>
+                            <ul>
+                              {asset.modules.map((name) => (
+                                <li key={name}>{name}</li>
+                              ))}
+                            </ul>
+                          </details>
+                        )}
+                      </th>
+                      <td>{asset.kind}</td>
+                      <td>{asset.emittedBytes === null ? 'Unknown' : asset.emittedBytes}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
 
 function signedChange(amount: number | null, unit: string): string {
   if (amount === null) return 'Unavailable';
@@ -296,6 +402,65 @@ function ComparisonView({ report }: { report: ReportDocument }) {
   );
 }
 
+function ReportView({ report }: { report: ReportDocument }) {
+  const [tab, setTab] = useState<'comparison' | 'breakdown'>('comparison');
+
+  return (
+    <>
+      <div
+        role="tablist"
+        aria-label="Report views"
+        className="flex w-fit gap-1 rounded-lg bg-gray-200 p-1"
+      >
+        {(['comparison', 'breakdown'] as const).map((view) => (
+          <button
+            key={view}
+            id={`tab-${view}`}
+            type="button"
+            role="tab"
+            aria-selected={tab === view}
+            aria-controls={`panel-${view}`}
+            tabIndex={tab === view ? 0 : -1}
+            className={`rounded-md px-4 py-2 font-semibold capitalize focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#267b68] ${
+              tab === view ? 'bg-[#1b6657] text-white shadow-sm' : 'text-gray-700 hover:bg-white'
+            }`}
+            onClick={() => setTab(view)}
+            onKeyDown={(event) => {
+              if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+              event.preventDefault();
+              let next: 'comparison' | 'breakdown' =
+                view === 'comparison' ? 'breakdown' : 'comparison';
+              if (event.key === 'Home') next = 'comparison';
+              if (event.key === 'End') next = 'breakdown';
+              setTab(next);
+              document.getElementById(`tab-${next}`)?.focus();
+            }}
+          >
+            {view}
+          </button>
+        ))}
+      </div>
+      <div
+        id="panel-comparison"
+        role="tabpanel"
+        aria-labelledby="tab-comparison"
+        hidden={tab !== 'comparison'}
+        className="space-y-7"
+      >
+        <ComparisonView report={report} />
+      </div>
+      <div
+        id="panel-breakdown"
+        role="tabpanel"
+        aria-labelledby="tab-breakdown"
+        hidden={tab !== 'breakdown'}
+      >
+        {tab === 'breakdown' && <BundleTreemap report={report} />}
+      </div>
+    </>
+  );
+}
+
 export default function App() {
   const [state, setState] = useState(initialReport);
 
@@ -307,9 +472,10 @@ export default function App() {
           <h1 className="mt-2 text-3xl font-semibold tracking-tight">Understand the change</h1>
           <p className="mt-2 text-muted-foreground">Stored baseline and candidate measurements.</p>
         </div>
-        <label className="flex max-w-xs flex-col gap-2 text-sm">
-          Open comparison JSON
+        <label className="inline-flex cursor-pointer items-center rounded-md border bg-white px-4 py-2 text-sm font-medium hover:bg-gray-50 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[#267b68]">
+          <span>Open comparison JSON</span>
           <input
+            className="sr-only"
             type="file"
             accept=".json,application/json"
             onChange={async (event) => {
@@ -332,7 +498,7 @@ export default function App() {
       </header>
       {state.error && <p role="alert">{state.error}</p>}
       {state.report ? (
-        <ComparisonView key={state.report.comparison.id} report={state.report} />
+        <ReportView key={state.report.comparison.id} report={state.report} />
       ) : (
         <Card>
           <CardHeader>

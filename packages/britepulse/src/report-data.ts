@@ -20,6 +20,30 @@ export const reportDocumentSchema = z
     candidateComplete: z.boolean(),
     comparison: comparisonSchema,
     rows: z.array(reportRowSchema),
+    bundleAssets: z
+      .strictObject({
+        baseline: z
+          .array(
+            z.strictObject({
+              id: nonempty,
+              kind: z.enum(['js', 'css', 'other']),
+              emittedBytes: z.number().nonnegative().nullable(),
+              modules: z.array(z.string()),
+            }),
+          )
+          .nullable(),
+        candidate: z
+          .array(
+            z.strictObject({
+              id: nonempty,
+              kind: z.enum(['js', 'css', 'other']),
+              emittedBytes: z.number().nonnegative().nullable(),
+              modules: z.array(z.string()),
+            }),
+          )
+          .nullable(),
+      })
+      .optional(),
     budgets: budgetEvaluationSchema.optional(),
   })
   .superRefine((report, context) => {

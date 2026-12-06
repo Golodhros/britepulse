@@ -163,6 +163,12 @@ test('installed Vite integration and CLI preserve a real baseline/candidate hist
     assert.equal(embedded.comparison.id, comparison.id);
     assert.equal(embedded.comparison.metrics[key].absolute, comparison.metrics[key].absolute);
     assert(embedded.rows.length > 0);
+    assert(embedded.bundleAssets.baseline.length > 0);
+    assert(
+      embedded.bundleAssets.candidate.some(
+        (asset) => asset.kind === 'js' && asset.emittedBytes > 0,
+      ),
+    );
     assert.equal(
       cli('vite-react', [
         'report',
