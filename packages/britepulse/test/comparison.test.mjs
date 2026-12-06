@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile, symlink, rm } from 'node:fs/promises';
+import { readFile, writeFile, symlink, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import {
   RunStore,
@@ -31,6 +31,10 @@ test('compares known bundle sizes without counting shared assets twice and persi
     assert.equal(report.rows.length, Object.keys(comparison.metrics).length);
     assert.equal(report.baseline.id, a.id);
     assert.equal(report.baselineComplete, true);
+    assert.deepEqual(report.bundleAssets.baseline, [
+      { id: 'shared.js', kind: 'js', emittedBytes: 100, modules: [] },
+    ]);
+    assert.equal(report.bundleAssets.candidate[0].emittedBytes, 150);
     const path = await exportComparisonReport(store, comparison.id, join(directory, 'report.html'));
     const html = await readFile(path, 'utf8');
     await assert.rejects(
@@ -60,6 +64,30 @@ test('compares known bundle sizes without counting shared assets twice and persi
       exportComparisonReport(store, comparison.id, join(store.directory, 'report.html')),
       /outside/,
     );
+  }));
+
+test('older saved reports gain asset data on HTML export', async () =>
+  withTemporaryDirectory(async (directory) => {
+    const store = new RunStore(join(directory, 'history'));
+    const a = await bundleRun(store, 20);
+    const b = await bundleRun(store, 40);
+    const comparison = await compareRuns(store, a.id, b.id);
+    const reportPath = join(store.directory, 'comparisons', comparison.id, 'report.json');
+    const report = JSON.parse(await readFile(reportPath, 'utf8'));
+    delete report.bundleAssets;
+    await writeFile(reportPath, JSON.stringify(report));
+    const html = await readFile(
+      await exportComparisonReport(store, comparison.id, join(directory, 'legacy.html')),
+      'utf8',
+    );
+    const embedded = JSON.parse(
+      html.match(
+        /<script id="britepulse-report-data" type="application\/json">(.*?)<\/script>/s,
+      )[1],
+    );
+    assert.equal(embedded.bundleAssets.baseline[0].emittedBytes, 20);
+    assert.equal(embedded.bundleAssets.candidate[0].emittedBytes, 40);
+    assert.equal((await store.readComparisonReport(comparison.id)).bundleAssets, undefined);
   }));
 
 test('incompatible profiles retain values but cannot produce numeric differences', async () =>

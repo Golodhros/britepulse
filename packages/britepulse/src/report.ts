@@ -34,13 +34,13 @@ export async function exportComparisonReport(
   budgetFile?: unknown,
 ): Promise<string> {
   const saved = await store.readComparisonReport(comparisonId);
-  const [baseline, candidate] = await Promise.all([
-    bundleAssets(store, saved.baseline),
-    bundleAssets(store, saved.candidate),
-  ]);
+  const breakdown = saved.bundleAssets ?? {
+    baseline: await bundleAssets(store, saved.baseline),
+    candidate: await bundleAssets(store, saved.candidate),
+  };
   const report = reportDocumentSchema.parse({
     ...saved,
-    bundleAssets: { baseline, candidate },
+    bundleAssets: breakdown,
     ...(budgetFile === undefined ? {} : { budgets: evaluateBudgets(saved, budgetFile) }),
   });
   const assets = fileURLToPath(new URL('./report/assets/', import.meta.url));

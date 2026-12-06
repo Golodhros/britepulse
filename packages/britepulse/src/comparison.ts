@@ -9,7 +9,7 @@ import {
 import { httpUrl, nonempty, schemaVersion } from './validation.js';
 import { RunStore } from './store.js';
 import { lighthouseMetricDefinitions } from './lighthouse-report.js';
-import type { ReportRow } from './report-data.js';
+import type { ReportDocument, ReportRow } from './report-data.js';
 
 const summarySchema = z.strictObject({
   schemaVersion,
@@ -39,6 +39,7 @@ interface LoadedRun {
   profile: string;
   complete: boolean;
   measurements: Record<string, Measurement>;
+  assets: NonNullable<ReportDocument['bundleAssets']>['baseline'];
 }
 
 function stable(value: Record<string, string>): string {
@@ -74,6 +75,12 @@ async function loadBundle(store: RunStore, manifest: RunManifest): Promise<Loade
       snapshot.compression,
     ]),
     measurements: {},
+    assets: snapshot.assets.map(({ id, kind, sizes, modules }) => ({
+      id,
+      kind,
+      emittedBytes: sizes.emittedBytes,
+      modules,
+    })),
   };
   const assets = new Map(snapshot.assets.map((asset) => [asset.id, asset]));
   const scopes = [
@@ -123,6 +130,7 @@ async function loadSynthetic(store: RunStore, manifest: RunManifest): Promise<Lo
       summary.results.every((result) => result.aggregate.status === 'complete'),
     profile: stable(manifest.toolVersions),
     measurements: {},
+    assets: null,
   };
   for (const result of summary.results) {
     for (const [label, aggregate] of Object.entries(result.aggregate.metrics)) {
@@ -254,6 +262,7 @@ export async function compareRuns(
       baselineComplete: baseline.complete,
       candidateComplete: candidate.complete,
       rows,
+      bundleAssets: { baseline: baseline.assets, candidate: candidate.assets },
     },
   );
 }

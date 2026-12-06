@@ -7,6 +7,24 @@ import { pathToFileURL } from 'node:url';
 const source = resolve('.artifacts/consumers/vite-react/comparison-report.html');
 const directory = resolve('.artifacts/browser-reports');
 
+test('opening saved comparison JSON displays its asset breakdown', async ({ page }) => {
+  const html = await readFile(source, 'utf8');
+  const embedded = JSON.parse(
+    html.match(
+      /<script id="britepulse-report-data" type="application\/json">(.*?)<\/script>/s,
+    )![1]!,
+  );
+  const saved = resolve(
+    '.artifacts/consumers/vite-react/.britepulse/comparisons',
+    embedded.comparison.id,
+    'report.json',
+  );
+  await page.goto(pathToFileURL(source).href);
+  await page.getByLabel('Open comparison JSON').setInputFiles(saved);
+  await page.getByRole('tab', { name: 'Breakdown' }).click();
+  await expect(page.getByLabel('candidate emitted asset sizes in bytes')).toBeVisible();
+});
+
 async function variant(name: string, edit: (value: ReportDocument) => void): Promise<string> {
   const html = await readFile(source, 'utf8');
   const pattern =
