@@ -1,5 +1,11 @@
 # britepulse
 
+## 0.1.0-beta.1
+
+### Minor Changes
+
+- 880980f: Add an emitted-asset treemap and module list to comparison reports, with accessible comparison and breakdown tabs.
+
 ## 0.1.0-beta.0
 
 ### Minor Changes
