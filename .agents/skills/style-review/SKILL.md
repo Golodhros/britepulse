@@ -1,13 +1,17 @@
 ---
 name: style-review
-description: Review BritePulse naming, measurement terminology, public contract clarity and documentation consistency without duplicating formatter or lint checks.
+description: Review BritePulse component structure, report copy and tests, naming, measurement terminology, public contract clarity and documentation consistency without duplicating formatter or lint checks.
 ---
 
 # Review BritePulse conventions
 
-Resolve [review scope](../../references/review-scope.md). Check the current manifests, schemas, neighboring modules and relevant [configuration](../../../docs/configuration.md), [storage](../../../docs/local-storage.md) and [Vite](../../../docs/vite-integration.md) documentation. There is no Britecharts accessor/JSDoc/SCSS convention to import into this repository.
+Resolve [review scope](../../references/review-scope.md). Read [STYLEGUIDE.md](../../../STYLEGUIDE.md) and check the current manifests, schemas, neighboring modules and relevant [configuration](../../../docs/configuration.md), [storage](../../../docs/local-storage.md) and [Vite](../../../docs/vite-integration.md) documentation. There is no Britecharts accessor/JSDoc/SCSS convention to import into this repository.
 
-Review the aspects that affect understanding and consumer behavior:
+Review the aspects that affect understanding, maintainability and consumer behavior:
+
+- Flag React files that exceed or approach the 600-line goal when they have cohesive responsibilities that can be separated; identify oversized changed files and concrete extraction opportunities.
+- Flag scattered user-facing report copy that belongs in `copy.ts`, and repeated or intertwined UI that should be a reusable component under the style guide. Do not prescribe fragmentation without a useful boundary.
+- Flag report views outside `features/`, reusable components outside `components/`, views or components without their own folder and colocated unit tests, untested report `lib/` helpers, and report loading logic outside `services/`, as described in the style guide.
 
 - Names and labels identify units and measurement type: emitted, parsed, gzip, Brotli and transfer bytes are different values. Preserve explicit `null`/unknown semantics; do not relabel missing data as zero or improvement.
 - Run labels, run IDs, source build IDs and environment/profile identity remain distinguishable. Status names describe actual lifecycle/completeness states rather than optimistic success.
