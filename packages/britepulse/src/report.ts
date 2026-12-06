@@ -4,6 +4,23 @@ import { writeExportFile } from './export-file.js';
 import { fileURLToPath } from 'node:url';
 import { evaluateBudgets } from './budgets.js';
 import { RunStore } from './store.js';
+import { parseBundleSnapshot, type RunManifest } from './contracts.js';
+import { reportDocumentSchema } from './report-data.js';
+
+async function bundleAssets(store: RunStore, run: RunManifest) {
+  if (!run.artifacts.includes('normalized/bundle.json')) return null;
+  const snapshot = parseBundleSnapshot(
+    await store.readRunArtifact(run.id, 'normalized/bundle.json'),
+  );
+  if (snapshot.runId !== run.id) throw new Error('Bundle identity differs from its run');
+
+  return snapshot.assets.map(({ id, kind, sizes, modules }) => ({
+    id,
+    kind,
+    emittedBytes: sizes.emittedBytes,
+    modules,
+  }));
+}
 
 function inlineScript(text: string): string {
   return text.replace(/<\/script/gi, '<\\/script');
@@ -17,8 +34,15 @@ export async function exportComparisonReport(
   budgetFile?: unknown,
 ): Promise<string> {
   const saved = await store.readComparisonReport(comparisonId);
-  const report =
-    budgetFile === undefined ? saved : { ...saved, budgets: evaluateBudgets(saved, budgetFile) };
+  const breakdown = saved.bundleAssets ?? {
+    baseline: await bundleAssets(store, saved.baseline),
+    candidate: await bundleAssets(store, saved.candidate),
+  };
+  const report = reportDocumentSchema.parse({
+    ...saved,
+    bundleAssets: breakdown,
+    ...(budgetFile === undefined ? {} : { budgets: evaluateBudgets(saved, budgetFile) }),
+  });
   const assets = fileURLToPath(new URL('./report/assets/', import.meta.url));
   const files = await readdir(assets);
   const scripts = files.filter((file) => file.endsWith('.js'));

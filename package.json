@@ -6,6 +6,7 @@
     "node": ">=22.19.0"
   },
   "scripts": {
+    "prepare": "husky",
     "dev": "pnpm --filter @britepulse/report dev",
     "build": "node scripts/build-package.mjs",
     "typecheck": "pnpm -r typecheck",
@@ -28,13 +29,34 @@
     "test:report": "pnpm --filter @britepulse/integration run test:report",
     "test:release": "node --test scripts/tests/release-policy.test.mjs"
   },
+  "commitlint": {
+    "extends": [
+      "@commitlint/config-conventional"
+    ],
+    "defaultIgnores": false,
+    "rules": {
+      "type-enum": [
+        2,
+        "always",
+        [
+          "docs",
+          "fix",
+          "feat",
+          "chore"
+        ]
+      ]
+    }
+  },
   "devDependencies": {
-    "eslint": "10.14.0",
-    "typescript-eslint": "8.72.1",
-    "@types/node": "26.6.5",
-    "eslint-plugin-sonarjs": "4.2.2",
-    "oxfmt": "0.76.0",
+    "@changesets/cli": "3.0.3",
+    "@commitlint/cli": "21.2.3",
+    "@commitlint/config-conventional": "21.2.3",
     "@stylistic/eslint-plugin": "5.10.0",
-    "@changesets/cli": "3.0.3"
+    "@types/node": "26.6.5",
+    "eslint": "10.14.0",
+    "eslint-plugin-sonarjs": "4.2.2",
+    "husky": "9.1.7",
+    "oxfmt": "0.76.0",
+    "typescript-eslint": "8.72.1"
   }
 }
