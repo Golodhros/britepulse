@@ -10,6 +10,8 @@ Start with the [documentation home](docs/README.md), [Getting started tutorial](
 
 Use Node.js 22.19 or newer and pnpm 12.6.0.
 
+See the [style guide](STYLEGUIDE.md) for report component and copy conventions.
+
 Commits and pull request titles use Conventional Commits (`feat:`, `fix:`, `docs:`, or `chore:`). The install `prepare` script enables the local commit message hook; run `pnpm prepare` if hooks were skipped during installation. CI checks each pushed and pull request commit and the pull request title.
 
 ```sh

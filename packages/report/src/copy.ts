@@ -1,0 +1,78 @@
+export const copy = {
+  baseline: 'Baseline',
+  candidate: 'Candidate',
+  change: 'Change',
+  unknown: 'Unknown',
+  unavailable: 'Unavailable',
+  app: {
+    invalidEmbedded: 'The comparison data is invalid or uses an unsupported format.',
+    invalidFile: 'Choose a valid BritePulse comparison report JSON file.',
+    eyebrow: 'BRITEPULSE / COMPARISON REPORT',
+    title: 'Understand the change',
+    description: 'Stored baseline and candidate measurements.',
+    open: 'Open comparison JSON',
+    emptyTitle: 'No comparison loaded',
+    emptyDescription:
+      'Generate a report from two saved runs with the compare and report commands, or open a saved comparison JSON file.',
+    command: 'britepulse compare --baseline <run ID> --candidate <run ID>',
+    footer:
+      'BritePulse · Local measurements · Budget verdicts apply only to the displayed rules; no statistical significance is implied.',
+  },
+  tabs: { label: 'Report views', comparison: 'Comparison', breakdown: 'Breakdown' },
+  breakdown: {
+    unavailable: 'No bundle asset breakdown is available for this comparison.',
+    title: 'Emitted asset breakdown',
+    description:
+      'Rectangle area represents emitted bytes for each output file. Module names do not indicate module sizes.',
+    run: 'Run for asset breakdown',
+    noAssets: 'No bundle assets are available for this run.',
+    unknown: (count: number) =>
+      `${count} assets have unknown sizes and are excluded from the treemap.`,
+    bytes: 'Emitted bytes',
+    noPositive: 'No assets with known positive emitted bytes to display.',
+    chartLabel: (side: string) => `${side} emitted asset sizes in bytes`,
+    tableCaption: (side: string) => `${side} emitted assets and modules`,
+    asset: 'Asset',
+    type: 'Type',
+    modules: (count: number) => `Modules (${count})`,
+  },
+  comparison: {
+    compatible: 'Compatible profiles',
+    incompatible: 'Incompatible profiles',
+    partial: 'Partial measurements',
+    incompatibleNote:
+      'These profiles cannot be compared. Numeric differences and comparison charts are unavailable.',
+    partialNote:
+      'Inspect these measurements with their sample counts and diagnostics. Partial data or fewer than three valid samples cannot establish a passing budget.',
+    runIdentities: 'Run identities',
+    empty: 'This comparison has no measurements to display.',
+    filters: 'Comparison filters',
+    subject: 'Subject',
+    measurement: 'Measurement',
+    selectedMetric: 'Selected metric',
+    percentageUnavailable: 'Percentage unavailable',
+    chartTitle: 'Baseline and candidate',
+    lower: 'Lower',
+    higher: 'Higher',
+    isBetter: 'is better',
+    chartLabel: (label: string, unit: string) => `Baseline and candidate ${label} in ${unit}`,
+    chartUnavailable:
+      'A comparison chart requires compatible profiles and a known value on both sides.',
+    exact: 'Exact measurements',
+    unknownDescription: 'unknown values are not zero',
+    tableCaption: (subject: string) => `Stored comparison values for ${subject}`,
+    difference: 'Difference',
+    evidence: 'Evidence and diagnostics',
+    metadata: 'Collection metadata',
+    samplesUnavailable: (label: string) => `${label}: samples unavailable`,
+    samples: (label: string, valid: number, attempted: number, deviation: string) =>
+      `${label}: ${valid} valid / ${attempted} attempted · median absolute deviation ${deviation}`,
+  },
+  budgets: {
+    label: 'CI budgets',
+    observed: 'Observed',
+    limit: 'limit',
+    maximum: 'maximum',
+    minimum: 'minimum',
+  },
+} as const;

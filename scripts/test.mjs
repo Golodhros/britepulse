@@ -6,3 +6,13 @@ await run(process.execPath, [
   'packages/britepulse/test/*.test.mjs',
   'fixtures/synthetic/server.test.mjs',
 ]);
+
+await run(process.execPath, [
+  '--test',
+  '--test-concurrency=1',
+  'packages/report/src/App.test.mjs',
+  'packages/report/src/components/**/*.test.mjs',
+  'packages/report/src/features/**/*.test.mjs',
+  'packages/report/src/lib/*.test.mjs',
+  'packages/report/src/services/*.test.mjs',
+]);
